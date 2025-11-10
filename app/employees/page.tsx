@@ -11,7 +11,8 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { UserPlus, Shield, User, Pencil, Trash2 } from "lucide-react"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { UserPlus, Shield, User, Pencil, Trash2, Fingerprint, List } from "lucide-react"
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { BiometricCaptureModal } from "@/components/ui/biometric-capture-modal"
 
 type Employee = {
   id: number
@@ -111,6 +113,8 @@ export default function EmployeesPage() {
   const [deletingEmployee, setDeletingEmployee] = useState<Employee | null>(null)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
+  const [isBiometricModalOpen, setIsBiometricModalOpen] = useState(false)
+  const [biometricCaptures, setBiometricCaptures] = useState(0)
 
   const stores = ["Castelão Matriz", "Camargos", "Jg", "Maba", "Emporio Matriz", "Emporio JK", "Santa Cruz"]
 
@@ -133,7 +137,7 @@ export default function EmployeesPage() {
       barras: formData.barras,
       store: formData.store,
       isAdmin: formData.isAdmin,
-      digitais: 0,
+      digitais: biometricCaptures,
       codigo: formData.codigo,
       senha: formData.senha,
     }
@@ -153,6 +157,7 @@ export default function EmployeesPage() {
       isAdmin: false,
     })
 
+    setBiometricCaptures(0)
     alert("Funcionário cadastrado com sucesso!")
   }
 
@@ -185,6 +190,17 @@ export default function EmployeesPage() {
     alert("Funcionário excluído com sucesso!")
   }
 
+  const handleOpenBiometric = () => {
+    setBiometricCaptures(0)
+    setIsBiometricModalOpen(true)
+  }
+
+  const handleBiometricComplete = (captures: number) => {
+    setBiometricCaptures(captures)
+    setIsBiometricModalOpen(false)
+    alert(`${captures} biometrias cadastradas com sucesso!`)
+  }
+
   return (
     <div className="flex-1 overflow-auto">
       <Header />
@@ -195,8 +211,19 @@ export default function EmployeesPage() {
           <p className="text-muted-foreground text-lg">Aqui você encontra funcionários cadastrados por loja</p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+        <Tabs defaultValue="list" className="w-full">
+          <TabsList className="grid w-full max-w-md grid-cols-2">
+            <TabsTrigger value="list" className="flex items-center gap-2">
+              <List className="h-4 w-4" />
+              Visualizar Funcionários
+            </TabsTrigger>
+            <TabsTrigger value="register" className="flex items-center gap-2">
+              <UserPlus className="h-4 w-4" />
+              Cadastrar Funcionário
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="list" className="mt-6">
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between">
@@ -273,141 +300,156 @@ export default function EmployeesPage() {
                 </div>
               </CardContent>
             </Card>
-          </div>
+          </TabsContent>
 
-          <div>
-            <Card className="sticky top-24">
+          <TabsContent value="register" className="mt-6">
+            <Card className="max-w-2xl mx-auto">
               <CardHeader>
                 <CardTitle className="text-xl">Cadastrar Funcionário</CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">Adicione um novo funcionário ao sistema</p>
               </CardHeader>
               <CardContent>
                 <form className="space-y-4" onSubmit={handleSubmit}>
-                  <div className="space-y-2">
-                    <Label htmlFor="store" className="text-foreground">
-                      Loja *
-                    </Label>
-                    <Select
-                      value={formData.store}
-                      onValueChange={(value) => setFormData({ ...formData, store: value })}
-                    >
-                      <SelectTrigger id="store">
-                        <SelectValue placeholder="Selecione a loja" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {stores.map((store) => (
-                          <SelectItem key={store} value={store}>
-                            {store}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="store" className="text-foreground">
+                        Loja *
+                      </Label>
+                      <Select
+                        value={formData.store}
+                        onValueChange={(value) => setFormData({ ...formData, store: value })}
+                      >
+                        <SelectTrigger id="store">
+                          <SelectValue placeholder="Selecione a loja" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {stores.map((store) => (
+                            <SelectItem key={store} value={store}>
+                              {store}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-foreground">
-                      Nome *
-                    </Label>
-                    <Input
-                      id="name"
-                      placeholder="Nome completo"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      required
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="name" className="text-foreground">
+                        Nome *
+                      </Label>
+                      <Input
+                        id="name"
+                        placeholder="Nome completo"
+                        value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        required
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="pis" className="text-foreground">
-                      PIS *
-                    </Label>
-                    <Input
-                      id="pis"
-                      placeholder="PIS"
-                      value={formData.pis}
-                      onChange={(e) => setFormData({ ...formData, pis: e.target.value })}
-                      required
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="pis" className="text-foreground">
+                        PIS *
+                      </Label>
+                      <Input
+                        id="pis"
+                        placeholder="PIS"
+                        value={formData.pis}
+                        onChange={(e) => setFormData({ ...formData, pis: e.target.value })}
+                        required
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="matricula" className="text-foreground">
-                      Matrícula *
-                    </Label>
-                    <Input
-                      id="matricula"
-                      placeholder="Matrícula"
-                      value={formData.matricula}
-                      onChange={(e) => setFormData({ ...formData, matricula: e.target.value })}
-                      required
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="matricula" className="text-foreground">
+                        Matrícula *
+                      </Label>
+                      <Input
+                        id="matricula"
+                        placeholder="Matrícula"
+                        value={formData.matricula}
+                        onChange={(e) => setFormData({ ...formData, matricula: e.target.value })}
+                        required
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="barras" className="text-foreground">
-                      Barras
-                    </Label>
-                    <Input
-                      id="barras"
-                      placeholder="Código de barras"
-                      value={formData.barras}
-                      onChange={(e) => setFormData({ ...formData, barras: e.target.value })}
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="barras" className="text-foreground">
+                        Barras
+                      </Label>
+                      <Input
+                        id="barras"
+                        placeholder="Código de barras"
+                        value={formData.barras}
+                        onChange={(e) => setFormData({ ...formData, barras: e.target.value })}
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="rfid" className="text-foreground">
-                      RFID
-                    </Label>
-                    <Input
-                      id="rfid"
-                      placeholder="RFID"
-                      value={formData.rfid}
-                      onChange={(e) => setFormData({ ...formData, rfid: e.target.value })}
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="rfid" className="text-foreground">
+                        RFID
+                      </Label>
+                      <Input
+                        id="rfid"
+                        placeholder="RFID"
+                        value={formData.rfid}
+                        onChange={(e) => setFormData({ ...formData, rfid: e.target.value })}
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="codigo" className="text-foreground">
-                      Código
-                    </Label>
-                    <Input
-                      id="codigo"
-                      placeholder="Código"
-                      value={formData.codigo}
-                      onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="codigo" className="text-foreground">
+                        Código
+                      </Label>
+                      <Input
+                        id="codigo"
+                        placeholder="Código"
+                        value={formData.codigo}
+                        onChange={(e) => setFormData({ ...formData, codigo: e.target.value })}
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="senha" className="text-foreground">
-                      Senha
-                    </Label>
-                    <Input
-                      id="senha"
-                      type="password"
-                      placeholder="Senha"
-                      value={formData.senha}
-                      onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
-                    />
-                  </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="senha" className="text-foreground">
+                        Senha
+                      </Label>
+                      <Input
+                        id="senha"
+                        type="password"
+                        placeholder="Senha"
+                        value={formData.senha}
+                        onChange={(e) => setFormData({ ...formData, senha: e.target.value })}
+                      />
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="admin" className="text-foreground">
-                      Admin
-                    </Label>
-                    <Select
-                      value={formData.isAdmin ? "yes" : "no"}
-                      onValueChange={(value) => setFormData({ ...formData, isAdmin: value === "yes" })}
-                    >
-                      <SelectTrigger id="admin">
-                        <SelectValue placeholder="Não" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="no">Não</SelectItem>
-                        <SelectItem value="yes">Sim</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-2">
+                      <Label htmlFor="admin" className="text-foreground">
+                        Admin
+                      </Label>
+                      <Select
+                        value={formData.isAdmin ? "yes" : "no"}
+                        onValueChange={(value) => setFormData({ ...formData, isAdmin: value === "yes" })}
+                      >
+                        <SelectTrigger id="admin">
+                          <SelectValue placeholder="Não" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="no">Não</SelectItem>
+                          <SelectItem value="yes">Sim</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-foreground">Biometria</Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full bg-transparent"
+                        onClick={handleOpenBiometric}
+                      >
+                        <Fingerprint className="mr-2 h-4 w-4" />
+                        {biometricCaptures > 0 ? `${biometricCaptures} Digitais Cadastradas` : "Cadastrar Biometria"}
+                      </Button>
+                    </div>
                   </div>
 
                   <Button type="submit" className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
@@ -417,8 +459,8 @@ export default function EmployeesPage() {
                 </form>
               </CardContent>
             </Card>
-          </div>
-        </div>
+          </TabsContent>
+        </Tabs>
       </main>
 
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
@@ -524,6 +566,12 @@ export default function EmployeesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BiometricCaptureModal
+        open={isBiometricModalOpen}
+        onOpenChange={setIsBiometricModalOpen}
+        onComplete={handleBiometricComplete}
+      />
     </div>
   )
 }
